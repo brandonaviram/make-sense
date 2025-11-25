@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Make Sense of Anything</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    // Configure PDF.js worker
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
   <style>
     :root {
       --bg-primary: #fafafa;
@@ -106,6 +113,56 @@
     .header-btn.danger:hover {
       color: #FF3B30;
       border-color: rgba(255, 59, 48, 0.3);
+    }
+
+    /* Export dropdown */
+    .export-container {
+      position: relative;
+    }
+
+    .export-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 160px;
+      background: var(--bg-secondary);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: all 0.2s ease;
+      z-index: 200;
+    }
+
+    .export-container.active .export-dropdown {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .export-option {
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .export-option:last-child {
+      border-bottom: none;
+    }
+
+    .export-option:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
     }
 
     .theme-toggle {
@@ -371,11 +428,15 @@
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
       overflow: hidden;
-      transition: all 0.3s ease;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
       animation: cardIn 0.4s ease;
+      /* Prevent layout shifts during streaming */
+      contain: layout style paint;
     }
 
+    /* Streaming card reserves space upfront */
     .sense-card.streaming {
+      min-height: 280px;
       border-color: var(--success);
       box-shadow: 0 0 0 2px var(--success-soft);
     }
@@ -462,21 +523,40 @@
 
     .card-body {
       padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .card-title {
       font-size: 17px;
       font-weight: 600;
-      margin-bottom: 12px;
       color: var(--text-primary);
       line-height: 1.4;
+      min-height: 1.4em;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .card-title:empty {
+      opacity: 0.3;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
     }
 
     .card-summary {
       font-size: 14px;
       color: var(--text-secondary);
       line-height: 1.6;
-      margin-bottom: 16px;
+      min-height: 3.2em;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .card-summary:empty {
+      opacity: 0.3;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
     }
 
     /* Streaming cursor */
@@ -499,6 +579,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-height: 4.5em;
     }
 
     .key-point {
@@ -508,12 +589,9 @@
       font-size: 13px;
       color: var(--text-secondary);
       line-height: 1.5;
-      animation: pointIn 0.3s ease;
-    }
-
-    @keyframes pointIn {
-      from { opacity: 0; transform: translateX(-10px); }
-      to { opacity: 1; transform: translateX(0); }
+      opacity: 1;
+      transform: translateX(0);
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
     .key-point::before {
@@ -528,6 +606,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      min-height: 2em;
       padding: 16px 20px;
       border-top: 1px solid var(--border);
     }
@@ -538,12 +617,21 @@
       border-radius: 12px;
       background: var(--bg-tertiary);
       color: var(--text-secondary);
-      animation: tagIn 0.2s ease;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    @keyframes tagIn {
-      from { opacity: 0; transform: scale(0.8); }
-      to { opacity: 1; transform: scale(1); }
+    .entity {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
     /* Data Table in Card */
@@ -788,6 +876,21 @@
   <header class="header">
     <div class="logo">Make Sense</div>
     <div class="header-actions">
+      <button class="header-btn" id="importBtn" style="display: none;">
+        <span>Import</span> ⬆
+      </button>
+      <input type="file" id="importFileInput" accept=".json" style="display: none;">
+      <div class="export-container" id="exportContainer" style="display: none;">
+        <button class="header-btn" id="exportBtn">
+          <span>Export</span> ⬇
+        </button>
+        <div class="export-dropdown">
+          <div class="export-option" data-format="llm">📋 Copy All for LLM</div>
+          <div class="export-option" data-format="json">📄 Export JSON</div>
+          <div class="export-option" data-format="csv">📊 Export CSV</div>
+          <div class="export-option" data-format="markdown">📝 Export Markdown</div>
+        </div>
+      </div>
       <button class="header-btn danger" id="clearAllBtn" style="display: none;">
         <span>Clear all</span> ✕
       </button>
@@ -821,7 +924,7 @@
         </div>
 
         <p class="keyboard-hint">
-          <kbd>⌘V</kbd> to paste anywhere
+          <kbd>⌘V</kbd> paste · <kbd>⌘K</kbd> focus · <kbd>⌘E</kbd> export · <kbd>⌘,</kbd> settings
         </p>
       </div>
 
@@ -863,6 +966,212 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // Debounce utility
+    function debounce(fn, delay) {
+      let timeoutId;
+      return function (...args) {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    // Processing queue to prevent double-processing
+    let processingQueue = [];
+    let isQueueProcessing = false;
+
+    async function queueProcess(processFunc) {
+      processingQueue.push(processFunc);
+      if (!isQueueProcessing) {
+        isQueueProcessing = true;
+        while (processingQueue.length > 0) {
+          const fn = processingQueue.shift();
+          await fn();
+        }
+        isQueueProcessing = false;
+      }
+    }
+
+    // Export functions
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportToJSON(cards) {
+      const data = cards.map(card => ({
+        type: card.type,
+        title: card.title,
+        summary: card.summary,
+        keyPoints: card.keyPoints || [],
+        entities: card.entities || [],
+        tags: card.tags || [],
+        tableData: card.tableData || null,
+        timestamp: card.timestamp
+      }));
+      const json = JSON.stringify(data, null, 2);
+      const filename = `make-sense-export-${new Date().toISOString().split('T')[0]}.json`;
+      downloadFile(json, filename, 'application/json');
+    }
+
+    function exportToCSV(cards) {
+      const headers = ['Title', 'Summary', 'Key Points', 'Entities', 'Tags', 'Type', 'Timestamp'];
+      const rows = cards.map(card => {
+        return [
+          card.title || '',
+          card.summary || '',
+          (card.keyPoints || []).join('; '),
+          (card.entities || []).join(', '),
+          (card.tags || []).join(', '),
+          card.type || '',
+          card.timestamp ? new Date(card.timestamp).toISOString() : ''
+        ].map(field => {
+          const escaped = String(field).replace(/"/g, '""');
+          return /[,"\n]/.test(escaped) ? `"${escaped}"` : escaped;
+        });
+      });
+      const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+      const filename = `make-sense-export-${new Date().toISOString().split('T')[0]}.csv`;
+      downloadFile(csv, filename, 'text/csv');
+    }
+
+    function exportToMarkdown(cards) {
+      const lines = [`# Make Sense Export\n`, `*Generated on ${new Date().toLocaleString()}*\n`];
+      cards.forEach((card, index) => {
+        lines.push(`\n## ${card.title || `Card ${index + 1}`}\n`);
+        if (card.type) lines.push(`**Type:** ${card.type}\n`);
+        if (card.summary) lines.push(`${card.summary}\n`);
+        if (card.keyPoints && card.keyPoints.length > 0) {
+          lines.push(`\n### Key Points\n`);
+          card.keyPoints.forEach(point => lines.push(`- ${point}`));
+          lines.push('');
+        }
+        if (card.entities && card.entities.length > 0) {
+          lines.push(`\n**Entities:** ${card.entities.map(e => `\`${e}\``).join(', ')}\n`);
+        }
+        if (card.tags && card.tags.length > 0) {
+          lines.push(`**Tags:** ${card.tags.map(tag => `\`${tag}\``).join(', ')}\n`);
+        }
+        lines.push(`---\n`);
+      });
+      const markdown = lines.join('\n');
+      const filename = `make-sense-export-${new Date().toISOString().split('T')[0]}.md`;
+      downloadFile(markdown, filename, 'text/markdown');
+    }
+
+    function exportSingleCard(index) {
+      const card = state.cards[index];
+      if (!card) return;
+      const choice = prompt('Export format:\n1. JSON\n2. CSV\n3. Markdown\n\nEnter number (1-3):');
+      if (choice === '1') { exportToJSON([card]); showToast('Card exported as JSON'); }
+      else if (choice === '2') { exportToCSV([card]); showToast('Card exported as CSV'); }
+      else if (choice === '3') { exportToMarkdown([card]); showToast('Card exported as Markdown'); }
+    }
+
+    // Copy all cards formatted for LLM context injection
+    function copyAllForLLM() {
+      if (state.cards.length === 0) {
+        showToast('No cards to copy');
+        return;
+      }
+
+      let text = `# Context from ${state.cards.length} analyzed source${state.cards.length > 1 ? 's' : ''}\n\n`;
+
+      state.cards.forEach((card, index) => {
+        text += `---\n\n`;
+        text += `## [${index + 1}] ${card.title}\n`;
+        text += `**Type:** ${card.type || 'text'}\n\n`;
+        text += `${card.summary}\n`;
+
+        if (card.keyPoints && card.keyPoints.length > 0) {
+          text += `\n**Key Points:**\n`;
+          card.keyPoints.forEach((p, i) => {
+            text += `${i + 1}. ${p}\n`;
+          });
+        }
+
+        if (card.entities && card.entities.length > 0) {
+          text += `\n**Entities:** ${card.entities.join(', ')}\n`;
+        }
+
+        if (card.tags && card.tags.length > 0) {
+          text += `**Tags:** ${card.tags.join(', ')}\n`;
+        }
+
+        text += '\n';
+      });
+
+      // Add token estimate
+      const estimatedTokens = Math.ceil(text.length / 4);
+      text += `---\n*~${estimatedTokens.toLocaleString()} tokens*\n`;
+
+      navigator.clipboard.writeText(text);
+      showToast(`Copied ${state.cards.length} cards (~${estimatedTokens.toLocaleString()} tokens)`);
+    }
+
+    // Import from JSON
+    function importFromJSON(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          const cards = Array.isArray(data) ? data : [data];
+
+          // Validate card structure
+          const validCards = cards.filter(card => {
+            return card && typeof card === 'object' &&
+                   (card.title || card.summary || card.keyPoints);
+          }).map(card => ({
+            type: card.type || 'text',
+            title: card.title || '',
+            summary: card.summary || '',
+            keyPoints: Array.isArray(card.keyPoints) ? card.keyPoints : [],
+            entities: Array.isArray(card.entities) ? card.entities : [],
+            tags: Array.isArray(card.tags) ? card.tags : [],
+            tableData: card.tableData || null,
+            timestamp: card.timestamp || Date.now()
+          }));
+
+          if (validCards.length === 0) {
+            showToast('No valid cards found in file');
+            return;
+          }
+
+          // Ask for merge strategy
+          const strategy = confirm(
+            `Found ${validCards.length} card${validCards.length > 1 ? 's' : ''}.\n\n` +
+            'Click OK to append to existing cards.\n' +
+            'Click Cancel to replace all existing cards.'
+          );
+
+          if (strategy) {
+            // Append
+            state.cards = [...validCards, ...state.cards];
+          } else {
+            // Replace
+            state.cards = validCards;
+          }
+
+          saveCards();
+          renderCards();
+          hideDemoCards();
+          updateHeroState();
+          showToast(`Imported ${validCards.length} card${validCards.length > 1 ? 's' : ''}`);
+        } catch (error) {
+          console.error('Import error:', error);
+          showToast('Invalid JSON file: ' + error.message);
+        }
+      };
+      reader.onerror = () => showToast('Failed to read file');
+      reader.readAsText(file);
+    }
+
     // Demo cards for first-time experience
     const DEMO_CARDS = [
       {
@@ -927,21 +1236,17 @@
     const processingBar = document.getElementById('processingBar');
     const processingText = document.getElementById('processingText');
 
-    // Initialize
+    // Initialize - single render pass
     function init() {
       applyTheme(state.theme);
-      updateHeroState();
-      renderCards();
-      setupEventListeners();
 
       if (state.apiKey) {
         document.getElementById('apiKey').value = state.apiKey;
       }
 
-      // Show demo cards if first time and no real cards
-      if (!state.hasUsedBefore && state.cards.length === 0) {
-        showDemoCards();
-      }
+      // Single render pass - renderCards handles demo cards internally
+      renderCards();
+      setupEventListeners();
     }
 
     // Demo cards
@@ -959,12 +1264,21 @@
 
     // Hero state
     function updateHeroState() {
-      if (state.hasUsedBefore || state.cards.length > 0) {
+      const hasCards = state.cards.length > 0;
+      const exportContainer = document.getElementById('exportContainer');
+      const importBtn = document.getElementById('importBtn');
+
+      if (state.hasUsedBefore || hasCards) {
         hero.classList.add('compact');
-        clearAllBtn.style.display = state.cards.length > 0 ? 'flex' : 'none';
+        clearAllBtn.style.display = hasCards ? 'flex' : 'none';
+        if (exportContainer) exportContainer.style.display = hasCards ? 'block' : 'none';
+        // Always show import button once user has used the app
+        if (importBtn) importBtn.style.display = 'flex';
       } else {
         hero.classList.remove('compact');
         clearAllBtn.style.display = 'none';
+        if (exportContainer) exportContainer.style.display = 'none';
+        if (importBtn) importBtn.style.display = 'none';
       }
     }
 
@@ -996,8 +1310,28 @@
       modal.classList.remove('active');
     }
 
-    // Card rendering
+    // Card rendering with batched DOM updates
+    let renderPending = false;
+    let isFirstRender = true;
+
     function renderCards() {
+      // First render is synchronous to prevent flash
+      if (isFirstRender) {
+        isFirstRender = false;
+        doRender();
+        return;
+      }
+
+      // Subsequent renders are batched
+      if (renderPending) return;
+      renderPending = true;
+      requestAnimationFrame(() => {
+        renderPending = false;
+        doRender();
+      });
+    }
+
+    function doRender() {
       if (state.cards.length === 0) {
         canvas.classList.add('empty');
         if (!state.hasUsedBefore) {
@@ -1012,12 +1346,78 @@
       updateHeroState();
     }
 
+    // Surgical DOM updates for streaming - avoids full re-render jank
+    function updateStreamingCard(cardIndex) {
+      const card = state.cards[cardIndex];
+      const cardEl = canvas.querySelector(`[data-index="${cardIndex}"]`);
+      if (!cardEl || !card) return;
+
+      const isStreaming = state.streamingCardIndex === cardIndex;
+
+      // Update title
+      const titleEl = cardEl.querySelector('.card-title');
+      if (titleEl) {
+        const cursorHtml = isStreaming && !card.title ? '<span class="streaming-cursor"></span>' : '';
+        titleEl.innerHTML = escapeHtml(card.title || 'Analyzing...') + cursorHtml;
+      }
+
+      // Update summary
+      const summaryEl = cardEl.querySelector('.card-summary');
+      if (summaryEl) {
+        const cursorHtml = isStreaming && card.title && !card.summary ? '<span class="streaming-cursor"></span>' : '';
+        summaryEl.innerHTML = escapeHtml(card.summary || '') + cursorHtml;
+      }
+
+      // Update key points
+      const keyPointsContainer = cardEl.querySelector('.key-points');
+      if (card.keyPoints && card.keyPoints.length > 0) {
+        const keyPointsHtml = card.keyPoints.map(point =>
+          `<div class="key-point">${escapeHtml(point)}</div>`
+        ).join('');
+
+        if (keyPointsContainer) {
+          keyPointsContainer.innerHTML = keyPointsHtml;
+        } else {
+          // Create key-points container if it doesn't exist
+          const cardBody = cardEl.querySelector('.card-body');
+          if (cardBody) {
+            const kpDiv = document.createElement('div');
+            kpDiv.className = 'key-points';
+            kpDiv.innerHTML = keyPointsHtml;
+            cardBody.appendChild(kpDiv);
+          }
+        }
+      }
+
+      // Update entities and tags
+      const hasEntities = card.entities && card.entities.length > 0;
+      const hasTags = card.tags && card.tags.length > 0;
+      let existingTagsEl = cardEl.querySelector('.card-tags');
+
+      if (hasEntities || hasTags) {
+        const tagsHtml =
+          (hasEntities ? card.entities.map(entity => `<span class="entity">${escapeHtml(entity)}</span>`).join('') : '') +
+          (hasTags ? card.tags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('') : '');
+
+        if (existingTagsEl) {
+          existingTagsEl.innerHTML = tagsHtml;
+        } else {
+          // Create tags container if it doesn't exist
+          const tagsDiv = document.createElement('div');
+          tagsDiv.className = 'card-tags';
+          tagsDiv.innerHTML = tagsHtml;
+          cardEl.appendChild(tagsDiv);
+        }
+      }
+    }
+
     function renderCard(card, index, isDemo = false) {
       const typeLabels = {
         text: 'Text Analysis',
         data: 'Data Insights',
-        url: 'URL Analysis',
+        url: 'URL Info',
         image: 'Image Analysis',
+        pdf: 'PDF Analysis',
         file: 'File Analysis'
       };
 
@@ -1059,12 +1459,15 @@
         `;
       }
 
-      // Tags
+      // Entities and Tags
       let tagsHtml = '';
-      if (card.tags && card.tags.length > 0) {
+      const hasEntities = card.entities && card.entities.length > 0;
+      const hasTags = card.tags && card.tags.length > 0;
+      if (hasEntities || hasTags) {
         tagsHtml = `
           <div class="card-tags">
-            ${card.tags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('')}
+            ${hasEntities ? card.entities.map(entity => `<span class="entity">${escapeHtml(entity)}</span>`).join('') : ''}
+            ${hasTags ? card.tags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('') : ''}
           </div>
         `;
       }
@@ -1078,6 +1481,7 @@
           <div class="card-header">
             <span class="card-type ${isDemo || card.isDemo ? 'demo-badge' : ''}">${isDemo || card.isDemo ? 'Example' : typeLabels[card.type] || 'Analysis'}</span>
             <div class="card-actions">
+              ${!isDemo && !card.isDemo ? `<button class="card-action" onclick="exportSingleCard(${index})" title="Export">⬇</button>` : ''}
               <button class="card-action" onclick="${isDemo || card.isDemo ? 'dismissDemo()' : `copyCard(${index})`}" title="${isDemo || card.isDemo ? 'Dismiss' : 'Copy'}">
                 ${isDemo || card.isDemo ? '✕' : '📋'}
               </button>
@@ -1101,9 +1505,29 @@
     // Card actions
     function copyCard(index) {
       const card = state.cards[index];
-      const text = `${card.title}\n\n${card.summary}\n\n${(card.keyPoints || []).map(p => '• ' + p).join('\n')}`;
+
+      // LLM-optimized format for context injection
+      let text = `## ${card.title}\n`;
+      text += `**Type:** ${card.type || 'text'}\n\n`;
+      text += `${card.summary}\n`;
+
+      if (card.keyPoints && card.keyPoints.length > 0) {
+        text += `\n**Key Points:**\n`;
+        card.keyPoints.forEach((p, i) => {
+          text += `${i + 1}. ${p}\n`;
+        });
+      }
+
+      if (card.entities && card.entities.length > 0) {
+        text += `\n**Entities:** ${card.entities.join(', ')}\n`;
+      }
+
+      if (card.tags && card.tags.length > 0) {
+        text += `**Tags:** ${card.tags.join(', ')}\n`;
+      }
+
       navigator.clipboard.writeText(text);
-      showToast('Copied to clipboard');
+      showToast('Copied as LLM context');
     }
 
     function deleteCard(index) {
@@ -1130,13 +1554,96 @@
     }
 
     function saveCards() {
-      localStorage.setItem('makesense_cards', JSON.stringify(state.cards));
+      try {
+        localStorage.setItem('makesense_cards', JSON.stringify(state.cards));
+        return true;
+      } catch (error) {
+        if (error.name === 'QuotaExceededError' || error.code === 22) {
+          showToast('Storage full. Export your data to avoid loss.', 5000);
+        } else {
+          showToast('Failed to save: ' + error.message);
+        }
+        return false;
+      }
+    }
+
+    // Content truncation with warning
+    function truncateContent(content, maxLength) {
+      if (content.length <= maxLength) return content;
+      showToast(`Content truncated to ${maxLength.toLocaleString()} characters`, 4000);
+      return content.substring(0, maxLength);
+    }
+
+    // File size validation (25MB max)
+    const MAX_FILE_SIZE = 25 * 1024 * 1024;
+
+    function validateFileSize(file) {
+      if (file.size > MAX_FILE_SIZE) {
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        showToast(`File too large (${sizeMB} MB). Maximum: 25MB`, 5000);
+        return false;
+      }
+      return true;
+    }
+
+    // API key validation
+    function isValidAPIKey(key) {
+      if (!key) return false;
+      // Anthropic keys start with sk-ant- and are typically 100+ chars
+      return key.startsWith('sk-ant-') && key.length >= 40;
+    }
+
+    // URL detection
+    function isURL(text) {
+      try {
+        const trimmed = text.trim();
+        const urlPattern = /^https?:\/\//i;
+        if (!urlPattern.test(trimmed)) return false;
+        new URL(trimmed);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // URL structure analysis
+    function analyzeURLStructure(urlString) {
+      try {
+        const url = new URL(urlString);
+        const domain = url.hostname;
+        const domainParts = domain.split('.');
+        const tld = domainParts[domainParts.length - 1];
+        const trustedDomains = ['github.com', 'stackoverflow.com', 'medium.com', 'wikipedia.org', 'youtube.com'];
+        const isTrusted = trustedDomains.some(d => domain.includes(d));
+        const path = url.pathname;
+        const hasParams = url.search.length > 0;
+        const params = new URLSearchParams(url.search);
+
+        let likelyType = 'webpage';
+        if (path.match(/\.(jpg|jpeg|png|gif|webp)$/i)) likelyType = 'image';
+        else if (path.match(/\.(pdf)$/i)) likelyType = 'PDF';
+        else if (path.match(/\.(csv)$/i)) likelyType = 'CSV data';
+        else if (path.match(/\.(json)$/i)) likelyType = 'JSON data';
+        else if (domain.includes('youtube.com') || domain.includes('vimeo.com')) likelyType = 'video';
+        else if (domain.includes('github.com')) likelyType = 'code repository';
+        else if (path.includes('/article') || path.includes('/blog')) likelyType = 'article';
+
+        return { domain, tld, isTrusted, path, hasParams, paramCount: params.size, likelyType };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // PDF detection helper
+    function isPDF(file) {
+      return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     }
 
     // Content type detection
     function detectContentType(content, file = null) {
       if (file) {
         if (file.type.startsWith('image/')) return { type: 'image', label: 'Image detected' };
+        if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) return { type: 'pdf', label: 'PDF detected' };
         if (file.name.endsWith('.csv')) return { type: 'data', label: 'CSV data detected' };
         if (file.name.endsWith('.json')) return { type: 'data', label: 'JSON detected' };
         if (file.name.endsWith('.md')) return { type: 'text', label: 'Markdown detected' };
@@ -1145,6 +1652,11 @@
 
       // Text content detection
       const trimmed = content.trim();
+
+      // URL detection
+      if (isURL(trimmed)) {
+        return { type: 'url', label: 'URL detected' };
+      }
 
       // JSON detection
       if ((trimmed.startsWith('{') && trimmed.endsWith('}')) ||
@@ -1165,9 +1677,313 @@
       return { type: 'text', label: 'Text detected' };
     }
 
+    // PDF page extraction
+    async function extractPDFPages(file, maxPages = 5) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pageCount = Math.min(pdf.numPages, maxPages);
+      const pages = [];
+
+      for (let i = 1; i <= pageCount; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        await page.render({ canvasContext: context, viewport: viewport }).promise;
+        const base64Image = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+        pages.push(base64Image);
+      }
+
+      return { pages, totalPages: pdf.numPages, analyzedPages: pageCount };
+    }
+
+    // Process PDF file
+    async function processPDF(file) {
+      if (!state.apiKey) {
+        openModal(settingsModal);
+        showToast('Add your API key to process content');
+        return;
+      }
+
+      hideDemoCards();
+      state.isProcessing = true;
+      dropZone.classList.add('processing');
+      processingBar.style.width = '0%';
+      processingText.textContent = `Extracting pages from ${file.name}...`;
+
+      const newCard = { type: 'pdf', title: '', summary: '', keyPoints: [], tags: [], entities: [], timestamp: Date.now() };
+      state.cards.unshift(newCard);
+      state.streamingCardIndex = 0;
+      saveCards();
+      renderCards();
+
+      try {
+        processingText.textContent = 'Rendering PDF pages...';
+        const { pages, totalPages, analyzedPages } = await extractPDFPages(file);
+        processingBar.style.width = '30%';
+
+        processingText.textContent = `Analyzing ${analyzedPages} page${analyzedPages > 1 ? 's' : ''}...`;
+        await streamClaudeVisionPDF(pages, file.name, totalPages, analyzedPages, (update) => {
+          Object.assign(state.cards[0], update);
+          updateStreamingCard(0);
+          let progress = 30;
+          if (state.cards[0].title) progress += 20;
+          if (state.cards[0].summary) progress += 20;
+          if (state.cards[0].keyPoints?.length > 0) progress += 20;
+          if (state.cards[0].tags?.length > 0) progress += 10;
+          processingBar.style.width = `${progress}%`;
+        });
+
+        processingBar.style.width = '100%';
+        processingText.textContent = 'PDF analyzed!';
+        showToast(`Analyzed ${analyzedPages} of ${totalPages} pages`);
+
+      } catch (error) {
+        console.error('PDF processing error:', error);
+        state.cards.shift();
+        saveCards();
+        renderCards();
+        showToast('Error analyzing PDF: ' + error.message);
+      } finally {
+        state.isProcessing = false;
+        state.streamingCardIndex = -1;
+        dropZone.classList.remove('processing');
+        updateHeroState();
+      }
+    }
+
+    // Claude Vision API for PDFs
+    async function streamClaudeVisionPDF(pages, fileName, totalPages, analyzedPages, onUpdate) {
+      const content = [
+        {
+          type: 'text',
+          text: `You are a senior research analyst extracting document insights for use as context in future AI conversations.
+
+Document: "${fileName}" (showing ${analyzedPages} of ${totalPages} pages)
+
+Extract and respond with JSON (no markdown):
+{
+  "title": "Document title or descriptive name (max 60 chars)",
+  "summary": "Document type + main thesis/purpose + key conclusion in 2-3 sentences",
+  "keyPoints": [
+    "Primary finding or argument (with specific evidence/numbers)",
+    "Secondary finding or supporting point",
+    "Methodology or approach used (if applicable)",
+    "Conclusions or recommendations",
+    "Limitations or caveats mentioned"
+  ],
+  "entities": ["Authors", "Organizations", "Key terms", "Citations"],
+  "tags": ["document-type", "domain", "methodology"]
+}
+
+Guidelines:
+- Identify document type: research paper, report, manual, presentation, form, etc.
+- Extract SPECIFIC claims with their supporting evidence
+- Note any data, statistics, or metrics mentioned
+- Capture author names, affiliations, dates if visible
+- For multi-page: synthesize across pages, don't just describe page 1
+- keyPoints: Include only genuinely important points (3-5), ordered by significance`
+        }
+      ];
+
+      pages.forEach(pageBase64 => {
+        content.push({
+          type: 'image',
+          source: { type: 'base64', media_type: 'image/jpeg', data: pageBase64 }
+        });
+      });
+
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': state.apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          stream: true,
+          messages: [{ role: 'user', content }]
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error?.message || 'API request failed');
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = '';
+      let lastParsed = {};
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value);
+        const lines = chunk.split('\n');
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6);
+            if (data === '[DONE]') continue;
+
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+                fullText += parsed.delta.text;
+
+                try {
+                  const cleanText = fullText.replace(/```json\n?|\n?```/g, '').trim();
+                  const titleMatch = cleanText.match(/"title":\s*"([^"]+)"/);
+                  const summaryMatch = cleanText.match(/"summary":\s*"([^"]+)"/);
+                  const keyPointsMatch = cleanText.match(/"keyPoints":\s*\[(.*?)\]/s);
+                  const tagsMatch = cleanText.match(/"tags":\s*\[(.*?)\]/);
+                  const entitiesMatch = cleanText.match(/"entities":\s*\[(.*?)\]/);
+
+                  const update = {};
+                  if (titleMatch && titleMatch[1] !== lastParsed.title) {
+                    update.title = titleMatch[1];
+                    lastParsed.title = titleMatch[1];
+                  }
+                  if (summaryMatch && summaryMatch[1] !== lastParsed.summary) {
+                    update.summary = summaryMatch[1];
+                    lastParsed.summary = summaryMatch[1];
+                  }
+                  if (keyPointsMatch) {
+                    try {
+                      const points = JSON.parse(`[${keyPointsMatch[1]}]`);
+                      if (points.length !== lastParsed.keyPointsCount) {
+                        update.keyPoints = points;
+                        lastParsed.keyPointsCount = points.length;
+                      }
+                    } catch (e) {}
+                  }
+                  if (tagsMatch) {
+                    try {
+                      const tags = JSON.parse(`[${tagsMatch[1]}]`);
+                      if (tags.length !== lastParsed.tagsCount) {
+                        update.tags = tags;
+                        lastParsed.tagsCount = tags.length;
+                      }
+                    } catch (e) {}
+                  }
+                  if (entitiesMatch) {
+                    try {
+                      const entities = JSON.parse(`[${entitiesMatch[1]}]`);
+                      if (entities.length !== lastParsed.entitiesCount) {
+                        update.entities = entities;
+                        lastParsed.entitiesCount = entities.length;
+                      }
+                    } catch (e) {}
+                  }
+
+                  if (Object.keys(update).length > 0) {
+                    onUpdate(update);
+                  }
+                } catch (e) {}
+              }
+            } catch (e) {}
+          }
+        }
+      }
+
+      try {
+        const finalJson = JSON.parse(fullText.replace(/```json\n?|\n?```/g, '').trim());
+        onUpdate(finalJson);
+      } catch (e) {}
+    }
+
+    // Image handling
+    function readImageAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const dataUrl = reader.result;
+            const resized = await resizeImageIfNeeded(dataUrl, file.type);
+            resolve(resized);
+          } catch (error) {
+            reject(error);
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function resizeImageIfNeeded(dataUrl, mimeType) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 2048;
+          let width = img.width;
+          let height = img.height;
+
+          if (width <= maxDim && height <= maxDim) {
+            resolve({ data: dataUrl.split(',')[1], mediaType: mimeType });
+            return;
+          }
+
+          if (width > height) {
+            height = (height / width) * maxDim;
+            width = maxDim;
+          } else {
+            width = (width / height) * maxDim;
+            height = maxDim;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const resizedDataUrl = canvas.toDataURL(mimeType, 0.85);
+          resolve({ data: resizedDataUrl.split(',')[1], mediaType: mimeType });
+        };
+        img.src = dataUrl;
+      });
+    }
+
     // AI Processing with streaming
-    async function processContent(content, type = 'text') {
+    async function processContent(content, type = 'text', file = null) {
       if (state.isProcessing) return;
+
+      // Special handling for URLs
+      if (type === 'url') {
+        const urlAnalysis = analyzeURLStructure(content);
+        if (urlAnalysis) {
+          const urlCard = {
+            type: 'url',
+            title: `URL: ${urlAnalysis.domain}`,
+            summary: `This URL points to a ${urlAnalysis.likelyType}${urlAnalysis.isTrusted ? ' from a trusted source' : ''}. Direct content fetching is blocked by browser security (CORS).`,
+            keyPoints: [
+              `Domain: ${urlAnalysis.domain} (.${urlAnalysis.tld})`,
+              `Likely content type: ${urlAnalysis.likelyType}`,
+              urlAnalysis.hasParams ? `Has ${urlAnalysis.paramCount} URL parameter${urlAnalysis.paramCount !== 1 ? 's' : ''}` : 'No URL parameters',
+              `To analyze: Copy the page content and paste here instead`
+            ],
+            tags: ['url', urlAnalysis.likelyType, urlAnalysis.isTrusted ? 'trusted' : 'external'],
+            timestamp: Date.now(),
+            rawURL: content
+          };
+
+          state.cards.unshift(urlCard);
+          saveCards();
+          renderCards();
+          updateHeroState();
+          hideDemoCards();
+          showToast('URL detected - paste content to analyze');
+          return;
+        }
+      }
 
       if (!state.apiKey) {
         openModal(settingsModal);
@@ -1184,7 +2000,7 @@
       processingText.textContent = 'Analyzing content...';
 
       // Create placeholder card for streaming
-      const newCard = { type, title: '', summary: '', keyPoints: [], tags: [], timestamp: Date.now() };
+      const newCard = { type, title: '', summary: '', keyPoints: [], tags: [], entities: [], timestamp: Date.now() };
       state.cards.unshift(newCard);
       state.streamingCardIndex = 0;
       saveCards();
@@ -1194,7 +2010,7 @@
         await streamClaudeResponse(content, type, (update) => {
           // Update card with streamed content
           Object.assign(state.cards[0], update);
-          renderCards();
+          updateStreamingCard(0);
 
           // Update progress bar based on content completion
           let progress = 0;
@@ -1231,29 +2047,81 @@
     }
 
     async function streamClaudeResponse(content, type, onUpdate) {
-      const typeInstructions = {
-        text: 'Analyze this text and extract key insights.',
-        data: 'Analyze this data and identify patterns, trends, and key metrics.',
-        image: 'Analyze this image description/metadata.',
-        file: 'Analyze this file content and extract key information.'
-      };
-
-      const prompt = `You are a content analysis assistant. ${typeInstructions[type] || typeInstructions.text}
+      // Content-type-specific extraction prompts optimized for LLM context preparation
+      const typePrompts = {
+        text: `You are a senior analyst extracting information for use as context in future AI conversations. Your extraction must be dense with information yet concise.
 
 Content to analyze:
-${content.substring(0, 8000)}
+${truncateContent(content, 8000)}
 
-Respond with a JSON object (no markdown, just JSON):
+Extract and respond with JSON (no markdown):
 {
-  "title": "A clear, concise title (max 60 chars)",
-  "summary": "A 2-3 sentence summary of what this content is about",
-  "keyPoints": ["Key insight 1", "Key insight 2", "Key insight 3"],
-  "tags": ["tag1", "tag2", "tag3"],
+  "title": "Descriptive title capturing the essence (max 60 chars)",
+  "summary": "2-3 sentences: What is this? What's the main point? Why does it matter?",
+  "keyPoints": [
+    "Most important insight or finding (be specific, include numbers/names)",
+    "Second most important point",
+    "Third point (add more if genuinely important, max 5)"
+  ],
+  "entities": ["Key people, companies, products, or concepts mentioned"],
+  "tags": ["content-type", "domain", "topic"],
   "tableData": null
 }
 
-If the content contains structured data (CSV, JSON, tabular), include tableData as an array of objects representing the first 5 rows.
-Keep all text concise and actionable.`;
+Guidelines:
+- keyPoints should be SPECIFIC and ACTIONABLE, not generic observations
+- Include concrete details: numbers, names, dates, metrics
+- entities: Extract proper nouns that would help identify/search this content
+- tags: First tag = content type (article/transcript/notes/report), then domain, then topic
+- If structured data exists, include first 5 rows in tableData`,
+
+        data: `You are a data analyst extracting insights for use as context in future AI conversations.
+
+Data to analyze:
+${truncateContent(content, 8000)}
+
+Extract and respond with JSON (no markdown):
+{
+  "title": "What this dataset represents (max 60 chars)",
+  "summary": "What data is this? How many records? What time period? What's notable?",
+  "keyPoints": [
+    "Key pattern or trend discovered (with specific numbers)",
+    "Notable outliers or anomalies (with values)",
+    "Correlation or relationship found",
+    "Data quality issues if any"
+  ],
+  "entities": ["Column names", "Categories found", "Key values"],
+  "tags": ["data-type", "domain", "metrics"],
+  "tableData": null
+}
+
+Guidelines:
+- Be QUANTITATIVE: Include actual numbers, percentages, ranges
+- Identify: min, max, average, distribution shape, outliers
+- Note missing data, duplicates, or quality issues
+- tableData: Include first 5 representative rows as array of objects`,
+
+        file: `You are a technical analyst extracting information for use as context in future AI conversations.
+
+File content to analyze:
+${truncateContent(content, 8000)}
+
+Extract and respond with JSON (no markdown):
+{
+  "title": "What this file contains (max 60 chars)",
+  "summary": "File type, purpose, and key contents in 2-3 sentences",
+  "keyPoints": [
+    "Most important information in this file",
+    "Key configurations, settings, or parameters",
+    "Dependencies or requirements mentioned"
+  ],
+  "entities": ["File names", "Package names", "Identifiers referenced"],
+  "tags": ["file-type", "technology", "purpose"],
+  "tableData": null
+}`
+      };
+
+      const prompt = typePrompts[type] || typePrompts.text;
 
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
@@ -1353,18 +2221,232 @@ Keep all text concise and actionable.`;
       try {
         const finalJson = JSON.parse(fullText.replace(/```json\n?|\n?```/g, '').trim());
         onUpdate(finalJson);
-      } catch (e) {
-        // Use whatever we've parsed so far
-      }
+      } catch (e) {}
     }
 
     // File handling
     async function handleFiles(files) {
       for (const file of files) {
+        // Validate file size first
+        if (!validateFileSize(file)) {
+          continue;
+        }
+
+        // Handle PDF files
+        if (isPDF(file)) {
+          await processPDF(file);
+          continue;
+        }
+
+        // Handle image files
+        if (file.type.startsWith('image/')) {
+          const imageData = await readImageAsBase64(file);
+          await processImage(imageData, file);
+          continue;
+        }
+
+        // Handle other files
         const content = await readFile(file);
         const { type } = detectContentType(content, file);
         await processContent(content, type);
       }
+    }
+
+    // Process image with Vision API
+    async function processImage(imageData, file) {
+      if (!state.apiKey) {
+        openModal(settingsModal);
+        showToast('Add your API key to process content');
+        return;
+      }
+
+      hideDemoCards();
+      state.isProcessing = true;
+      dropZone.classList.add('processing');
+      processingBar.style.width = '0%';
+      processingText.textContent = `Analyzing ${file.name}...`;
+
+      const newCard = { type: 'image', title: '', summary: '', keyPoints: [], tags: [], entities: [], timestamp: Date.now() };
+      state.cards.unshift(newCard);
+      state.streamingCardIndex = 0;
+      saveCards();
+      renderCards();
+
+      try {
+        await streamClaudeVisionImage(imageData, file.name, (update) => {
+          Object.assign(state.cards[0], update);
+          updateStreamingCard(0);
+          let progress = 0;
+          if (state.cards[0].title) progress += 25;
+          if (state.cards[0].summary) progress += 25;
+          if (state.cards[0].keyPoints?.length > 0) progress += 25;
+          if (state.cards[0].tags?.length > 0) progress += 25;
+          processingBar.style.width = `${progress}%`;
+        });
+
+        processingBar.style.width = '100%';
+        processingText.textContent = 'Image analyzed!';
+        showToast('Image analysis complete');
+
+      } catch (error) {
+        console.error('Image processing error:', error);
+        state.cards.shift();
+        saveCards();
+        renderCards();
+        showToast('Error analyzing image: ' + error.message);
+      } finally {
+        state.isProcessing = false;
+        state.streamingCardIndex = -1;
+        dropZone.classList.remove('processing');
+        updateHeroState();
+      }
+    }
+
+    // Claude Vision API for images
+    async function streamClaudeVisionImage(imageData, fileName, onUpdate) {
+      const content = [
+        {
+          type: 'text',
+          text: `You are a visual analyst extracting image information for use as context in future AI conversations.
+
+Image: "${fileName}"
+
+First, identify the image type, then extract accordingly:
+- **Screenshot**: Extract UI elements, text content, app/website name, state shown
+- **Diagram/Chart**: Extract data values, relationships, labels, trends
+- **Photo**: Describe subjects, setting, notable details, text visible
+- **Document scan**: OCR the text content, preserve structure
+- **Code/Terminal**: Extract the actual code or commands shown
+
+Respond with JSON (no markdown):
+{
+  "title": "What this image shows (max 60 chars)",
+  "summary": "Image type + what it depicts + why it's significant in 2-3 sentences",
+  "keyPoints": [
+    "Primary content or message",
+    "Important details, text, or data visible",
+    "Context clues (app name, date, source)",
+    "Any actions, errors, or states shown"
+  ],
+  "entities": ["Names", "Labels", "Values", "Identifiers visible"],
+  "tags": ["image-type", "subject", "source"]
+}
+
+Guidelines:
+- If text is visible, EXTRACT IT verbatim (don't just say "there is text")
+- For charts: include actual data values and axis labels
+- For screenshots: identify the application and what action/state is shown
+- For diagrams: describe the relationships and flow
+- Be SPECIFIC: "Login button is disabled" not "A button is shown"`
+        },
+        {
+          type: 'image',
+          source: { type: 'base64', media_type: imageData.mediaType, data: imageData.data }
+        }
+      ];
+
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': state.apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          stream: true,
+          messages: [{ role: 'user', content }]
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error?.message || 'API request failed');
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = '';
+      let lastParsed = {};
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value);
+        const lines = chunk.split('\n');
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6);
+            if (data === '[DONE]') continue;
+
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+                fullText += parsed.delta.text;
+
+                try {
+                  const cleanText = fullText.replace(/```json\n?|\n?```/g, '').trim();
+                  const titleMatch = cleanText.match(/"title":\s*"([^"]+)"/);
+                  const summaryMatch = cleanText.match(/"summary":\s*"([^"]+)"/);
+                  const keyPointsMatch = cleanText.match(/"keyPoints":\s*\[(.*?)\]/s);
+                  const tagsMatch = cleanText.match(/"tags":\s*\[(.*?)\]/);
+                  const entitiesMatch = cleanText.match(/"entities":\s*\[(.*?)\]/);
+
+                  const update = {};
+                  if (titleMatch && titleMatch[1] !== lastParsed.title) {
+                    update.title = titleMatch[1];
+                    lastParsed.title = titleMatch[1];
+                  }
+                  if (summaryMatch && summaryMatch[1] !== lastParsed.summary) {
+                    update.summary = summaryMatch[1];
+                    lastParsed.summary = summaryMatch[1];
+                  }
+                  if (keyPointsMatch) {
+                    try {
+                      const points = JSON.parse(`[${keyPointsMatch[1]}]`);
+                      if (points.length !== lastParsed.keyPointsCount) {
+                        update.keyPoints = points;
+                        lastParsed.keyPointsCount = points.length;
+                      }
+                    } catch (e) {}
+                  }
+                  if (tagsMatch) {
+                    try {
+                      const tags = JSON.parse(`[${tagsMatch[1]}]`);
+                      if (tags.length !== lastParsed.tagsCount) {
+                        update.tags = tags;
+                        lastParsed.tagsCount = tags.length;
+                      }
+                    } catch (e) {}
+                  }
+                  if (entitiesMatch) {
+                    try {
+                      const entities = JSON.parse(`[${entitiesMatch[1]}]`);
+                      if (entities.length !== lastParsed.entitiesCount) {
+                        update.entities = entities;
+                        lastParsed.entitiesCount = entities.length;
+                      }
+                    } catch (e) {}
+                  }
+
+                  if (Object.keys(update).length > 0) {
+                    onUpdate(update);
+                  }
+                } catch (e) {}
+              }
+            } catch (e) {}
+          }
+        }
+      }
+
+      try {
+        const finalJson = JSON.parse(fullText.replace(/```json\n?|\n?```/g, '').trim());
+        onUpdate(finalJson);
+      } catch (e) {}
     }
 
     function readFile(file) {
@@ -1398,10 +2480,61 @@ Keep all text concise and actionable.`;
       settingsBtn.addEventListener('click', () => openModal(settingsModal));
       document.getElementById('closeSettings').addEventListener('click', () => closeModal(settingsModal));
       document.getElementById('saveSettings').addEventListener('click', () => {
-        state.apiKey = document.getElementById('apiKey').value;
+        const keyInput = document.getElementById('apiKey').value.trim();
+        if (keyInput && !isValidAPIKey(keyInput)) {
+          showToast('Invalid API key format. Should start with sk-ant-', 5000);
+          return;
+        }
+        state.apiKey = keyInput;
         localStorage.setItem('makesense_api_key', state.apiKey);
         closeModal(settingsModal);
-        showToast('Settings saved');
+        showToast(keyInput ? 'API key saved' : 'API key cleared');
+      });
+
+      // Import functionality
+      const importBtn = document.getElementById('importBtn');
+      const importFileInput = document.getElementById('importFileInput');
+
+      if (importBtn) {
+        importBtn.addEventListener('click', () => importFileInput.click());
+      }
+
+      if (importFileInput) {
+        importFileInput.addEventListener('change', (e) => {
+          if (e.target.files.length > 0) {
+            importFromJSON(e.target.files[0]);
+            e.target.value = ''; // Reset for same file re-import
+          }
+        });
+      }
+
+      // Export functionality
+      const exportContainer = document.getElementById('exportContainer');
+      const exportBtn = document.getElementById('exportBtn');
+
+      if (exportBtn) {
+        exportBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportContainer.classList.toggle('active');
+        });
+      }
+
+      document.querySelectorAll('.export-option').forEach(option => {
+        option.addEventListener('click', () => {
+          const format = option.dataset.format;
+          if (format === 'llm') { copyAllForLLM(); }
+          else if (format === 'json') { exportToJSON(state.cards); showToast('Exported as JSON'); }
+          else if (format === 'csv') { exportToCSV(state.cards); showToast('Exported as CSV'); }
+          else if (format === 'markdown') { exportToMarkdown(state.cards); showToast('Exported as Markdown'); }
+          exportContainer.classList.remove('active');
+        });
+      });
+
+      // Close export dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        if (exportContainer && !exportContainer.contains(e.target)) {
+          exportContainer.classList.remove('active');
+        }
       });
 
       // Drop zone
@@ -1422,6 +2555,8 @@ Keep all text concise and actionable.`;
             const type = item.type;
             if (type.startsWith('image/')) {
               contentBadge.textContent = 'Image detected';
+            } else if (type === 'application/pdf') {
+              contentBadge.textContent = 'PDF detected';
             } else if (type === 'text/csv' || item.type === 'application/json') {
               contentBadge.textContent = 'Data file detected';
             } else {
@@ -1439,19 +2574,21 @@ Keep all text concise and actionable.`;
         }
       });
 
-      dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('dragover');
-
-        const files = e.dataTransfer.files;
-        const text = e.dataTransfer.getData('text');
-
-        if (files.length > 0) {
+      // Debounced drop handler to prevent double-processing
+      const handleDrop = debounce((files, text) => {
+        if (state.isProcessing) return;
+        if (files && files.length > 0) {
           handleFiles(files);
         } else if (text) {
           const { type } = detectContentType(text);
           processContent(text, type);
         }
+      }, 150);
+
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        handleDrop(e.dataTransfer.files, e.dataTransfer.getData('text'));
       });
 
       fileInput.addEventListener('change', (e) => {
@@ -1477,10 +2614,56 @@ Keep all text concise and actionable.`;
 
       // Keyboard shortcuts
       document.addEventListener('keydown', (e) => {
+        // Ignore if user is typing in an input
+        if (document.activeElement.matches('input, textarea')) return;
+
+        // Escape - Close any modal
         if (e.key === 'Escape') {
           closeModal(settingsModal);
         }
+
+        // Cmd/Ctrl + E - Export all cards as JSON
+        if ((e.metaKey || e.ctrlKey) && e.key === 'e') {
+          e.preventDefault();
+          if (state.cards.length > 0) {
+            exportToJSON(state.cards);
+            showToast('Exported as JSON');
+          } else {
+            showToast('No cards to export');
+          }
+        }
+
+        // Cmd/Ctrl + K - Focus drop zone
+        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+          e.preventDefault();
+          dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          dropZone.classList.add('dragover');
+          setTimeout(() => dropZone.classList.remove('dragover'), 500);
+        }
+
+        // Cmd/Ctrl + , - Open settings
+        if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+          e.preventDefault();
+          openModal(settingsModal);
+        }
+
+        // Cmd/Ctrl + I - Import JSON
+        if ((e.metaKey || e.ctrlKey) && e.key === 'i') {
+          e.preventDefault();
+          importFileInput.click();
+        }
       });
+
+      // Debounced paste handler to prevent double-processing
+      const handlePaste = debounce((text, files) => {
+        if (state.isProcessing) return;
+        if (files && files.length > 0) {
+          handleFiles(files);
+        } else if (text && text.trim()) {
+          const { type } = detectContentType(text);
+          processContent(text, type);
+        }
+      }, 150);
 
       // Direct paste - no modal, just process
       document.addEventListener('paste', (e) => {
@@ -1490,13 +2673,7 @@ Keep all text concise and actionable.`;
 
         const text = e.clipboardData.getData('text');
         const files = e.clipboardData.files;
-
-        if (files.length > 0) {
-          handleFiles(files);
-        } else if (text && text.trim()) {
-          const { type } = detectContentType(text);
-          processContent(text, type);
-        }
+        handlePaste(text, files);
       });
     }
 
@@ -1504,6 +2681,11 @@ Keep all text concise and actionable.`;
     window.copyCard = copyCard;
     window.deleteCard = deleteCard;
     window.dismissDemo = dismissDemo;
+    window.exportSingleCard = exportSingleCard;
+
+    // Version for debugging
+    const APP_VERSION = '2.0.0-enhanced-prompts';
+    console.log(`🚀 Make Sense ${APP_VERSION} loaded`);
 
     // Start
     init();
