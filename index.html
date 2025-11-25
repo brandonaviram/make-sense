@@ -408,6 +408,54 @@
       font-size: 11px;
     }
 
+    /* Mode Selector */
+    .mode-selector {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+    }
+
+    .mode-selector label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+    }
+
+    .mode-selector select {
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      appearance: none;
+      padding-right: 32px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+
+    .mode-selector select:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .mode-selector select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
     /* Canvas */
     .canvas {
       display: grid;
@@ -488,6 +536,33 @@
     .card-type.demo-badge {
       background: var(--bg-tertiary);
       color: var(--text-tertiary);
+    }
+
+    .mode-badge {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-tertiary);
+      background: var(--bg-tertiary);
+      padding: 3px 8px;
+      border-radius: 8px;
+      margin-left: 8px;
+    }
+
+    .mode-badge.ultra {
+      color: #FF9500;
+      background: rgba(255, 149, 0, 0.1);
+    }
+
+    .mode-badge.detailed {
+      color: #5856D6;
+      background: rgba(88, 86, 214, 0.1);
+    }
+
+    .mode-badge.executable {
+      color: #34C759;
+      background: rgba(52, 199, 89, 0.1);
     }
 
     .card-actions {
@@ -869,6 +944,180 @@
         display: none;
       }
     }
+
+    /* === Context Bundle Selection === */
+    .card-checkbox-container {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .sense-card:hover .card-checkbox-container,
+    .sense-card.selected .card-checkbox-container {
+      opacity: 1;
+    }
+
+    .card-checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      background: var(--bg-secondary);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .card-checkbox:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .card-checkbox.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .card-checkbox.checked::after {
+      content: '✓';
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sense-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .selection-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 90;
+      padding: 20px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      transform: translateY(100%);
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+
+    .selection-bar.active {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .selection-info {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .selection-info span {
+      color: var(--accent);
+    }
+
+    .selection-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .selection-btn {
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .selection-btn.secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+    }
+
+    .selection-btn.secondary:hover {
+      background: var(--border);
+      color: var(--text-primary);
+    }
+
+    .selection-btn.primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .selection-btn.primary:hover {
+      filter: brightness(1.1);
+    }
+
+    body.has-selection .canvas {
+      padding-bottom: 100px;
+    }
+
+    /* === Extraction Mode Selector === */
+    .mode-dropdown {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .mode-dropdown:hover {
+      border-color: var(--accent);
+    }
+
+    .mode-dropdown:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    /* Mode badges on cards */
+    .mode-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+      margin-left: 8px;
+    }
+
+    .mode-badge.ultra {
+      background: rgba(255, 149, 0, 0.15);
+      color: #FF9500;
+    }
+
+    .mode-badge.detailed {
+      background: rgba(175, 82, 222, 0.15);
+      color: #AF52DE;
+    }
+
+    .mode-badge.executable {
+      background: rgba(52, 199, 89, 0.15);
+      color: #34C759;
+    }
   </style>
 </head>
 <body>
@@ -954,6 +1203,15 @@
           <label for="apiKey">Anthropic API Key</label>
           <input type="password" id="apiKey" placeholder="sk-ant-...">
         </div>
+        <div class="input-group" style="margin-top: 16px;">
+          <label for="extractionMode">Extraction Mode</label>
+          <select class="mode-dropdown" id="extractionMode" style="width: 100%; padding: 10px 12px; font-size: 14px;">
+            <option value="ultra">Ultra — Minimal (~50 tokens)</option>
+            <option value="standard" selected>Standard — Balanced (~200 tokens)</option>
+            <option value="detailed">Detailed — Comprehensive (~400 tokens)</option>
+            <option value="executable">Executable — Preserves steps</option>
+          </select>
+        </div>
       </div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="closeSettings">Cancel</button>
@@ -964,6 +1222,17 @@
 
   <!-- Toast -->
   <div class="toast" id="toast"></div>
+
+  <!-- Selection Bar -->
+  <div class="selection-bar" id="selectionBar">
+    <div class="selection-info">
+      <span id="selectionCount">0</span> cards selected
+    </div>
+    <div class="selection-actions">
+      <button class="selection-btn secondary" id="clearSelectionBtn">Clear</button>
+      <button class="selection-btn primary" id="buildBundleBtn">Build Bundle</button>
+    </div>
+  </div>
 
   <script>
     // Debounce utility
@@ -1219,7 +1488,9 @@
       cards: JSON.parse(localStorage.getItem('makesense_cards') || '[]'),
       hasUsedBefore: localStorage.getItem('makesense_used') === 'true',
       isProcessing: false,
-      streamingCardIndex: -1
+      streamingCardIndex: -1,
+      extractionMode: localStorage.getItem('makesense_extraction_mode') || 'standard',
+      selectedCards: new Set()
     };
 
     // Elements
@@ -1422,6 +1693,7 @@
       };
 
       const isStreaming = state.streamingCardIndex === index && !isDemo;
+      const isSelected = state.selectedCards.has(index);
 
       let contentHtml = '';
 
@@ -1475,11 +1747,26 @@
       const cardClasses = ['sense-card'];
       if (isStreaming) cardClasses.push('streaming');
       if (isDemo || card.isDemo) cardClasses.push('demo');
+      if (isSelected) cardClasses.push('selected');
+
+      const modeBadge = card.extractionMode && card.extractionMode !== 'standard' && !isDemo && !card.isDemo
+        ? `<span class="mode-badge ${card.extractionMode}">${card.extractionMode}</span>`
+        : '';
+
+      const checkboxHtml = !isDemo && !card.isDemo ? `
+        <div class="card-checkbox-container">
+          <div class="card-checkbox ${isSelected ? 'checked' : ''}" onclick="event.stopPropagation(); toggleCardSelection(${index})"></div>
+        </div>
+      ` : '';
 
       return `
         <article class="${cardClasses.join(' ')}" data-index="${index}">
+          ${checkboxHtml}
           <div class="card-header">
-            <span class="card-type ${isDemo || card.isDemo ? 'demo-badge' : ''}">${isDemo || card.isDemo ? 'Example' : typeLabels[card.type] || 'Analysis'}</span>
+            <div style="display: flex; align-items: center;">
+              <span class="card-type ${isDemo || card.isDemo ? 'demo-badge' : ''}">${isDemo || card.isDemo ? 'Example' : typeLabels[card.type] || 'Analysis'}</span>
+              ${modeBadge}
+            </div>
             <div class="card-actions">
               ${!isDemo && !card.isDemo ? `<button class="card-action" onclick="exportSingleCard(${index})" title="Export">⬇</button>` : ''}
               <button class="card-action" onclick="${isDemo || card.isDemo ? 'dismissDemo()' : `copyCard(${index})`}" title="${isDemo || card.isDemo ? 'Dismiss' : 'Copy'}">
@@ -1532,9 +1819,113 @@
 
     function deleteCard(index) {
       state.cards.splice(index, 1);
+      state.selectedCards.delete(index);
+      // Adjust indices for remaining selected cards
+      const newSelected = new Set();
+      state.selectedCards.forEach(i => {
+        if (i > index) newSelected.add(i - 1);
+        else newSelected.add(i);
+      });
+      state.selectedCards = newSelected;
       saveCards();
       renderCards();
+      updateSelectionUI();
       showToast('Card deleted');
+    }
+
+    // Selection functions for Context Bundle
+    function toggleCardSelection(index) {
+      if (state.selectedCards.has(index)) {
+        state.selectedCards.delete(index);
+      } else {
+        state.selectedCards.add(index);
+      }
+      updateSelectionUI();
+      renderCards();
+    }
+
+    function updateSelectionUI() {
+      const selectionBar = document.getElementById('selectionBar');
+      const selectionCount = document.getElementById('selectionCount');
+      const hasSelection = state.selectedCards.size > 0;
+
+      if (hasSelection) {
+        selectionBar.classList.add('active');
+        document.body.classList.add('has-selection');
+      } else {
+        selectionBar.classList.remove('active');
+        document.body.classList.remove('has-selection');
+      }
+
+      if (selectionCount) {
+        selectionCount.textContent = state.selectedCards.size;
+      }
+    }
+
+    function clearSelection() {
+      state.selectedCards.clear();
+      updateSelectionUI();
+      renderCards();
+    }
+
+    function buildContextBundle() {
+      if (state.selectedCards.size === 0) {
+        showToast('No cards selected');
+        return;
+      }
+
+      const selectedIndices = Array.from(state.selectedCards).sort((a, b) => a - b);
+      const selectedCards = selectedIndices.map(i => state.cards[i]).filter(Boolean);
+
+      // Collect unique tags and entities
+      const allTags = new Set();
+      const allEntities = new Set();
+
+      selectedCards.forEach(card => {
+        if (card.tags) card.tags.forEach(tag => allTags.add(tag));
+        if (card.entities) card.entities.forEach(entity => allEntities.add(entity));
+      });
+
+      const uniqueTags = Array.from(allTags);
+      const uniqueEntities = Array.from(allEntities);
+
+      // Build bundle
+      let bundle = `# Context Bundle (${selectedCards.length} sources)\n\n`;
+
+      if (uniqueTags.length > 0) {
+        bundle += `**Topics:** ${uniqueTags.join(', ')}\n`;
+      }
+
+      if (uniqueEntities.length > 0) {
+        bundle += `**Key Entities:** ${uniqueEntities.join(', ')}\n`;
+      }
+
+      bundle += `\n---\n\n`;
+
+      selectedCards.forEach((card, i) => {
+        bundle += `## ${i + 1}. ${card.title || 'Untitled'}\n`;
+        bundle += `**Type:** ${card.type || 'text'}\n\n`;
+
+        if (card.summary) {
+          bundle += `${card.summary}\n\n`;
+        }
+
+        if (card.keyPoints && card.keyPoints.length > 0) {
+          bundle += `**Key Points:**\n`;
+          card.keyPoints.forEach(p => bundle += `- ${p}\n`);
+          bundle += '\n';
+        }
+
+        bundle += '---\n\n';
+      });
+
+      const estimatedTokens = Math.ceil(bundle.length / 4);
+      bundle += `*~${estimatedTokens.toLocaleString()} tokens*\n`;
+
+      navigator.clipboard.writeText(bundle);
+      showToast(`Bundle: ${selectedCards.length} sources, ~${estimatedTokens.toLocaleString()} tokens`);
+
+      clearSelection();
     }
 
     function dismissDemo() {
@@ -1714,7 +2105,16 @@
       processingBar.style.width = '0%';
       processingText.textContent = `Extracting pages from ${file.name}...`;
 
-      const newCard = { type: 'pdf', title: '', summary: '', keyPoints: [], tags: [], entities: [], timestamp: Date.now() };
+      const newCard = {
+        type: 'pdf',
+        title: '',
+        summary: '',
+        keyPoints: [],
+        tags: [],
+        entities: [],
+        timestamp: Date.now(),
+        extractionMode: state.extractionMode
+      };
       state.cards.unshift(newCard);
       state.streamingCardIndex = 0;
       saveCards();
@@ -1755,12 +2155,110 @@
       }
     }
 
-    // Claude Vision API for PDFs
-    async function streamClaudeVisionPDF(pages, fileName, totalPages, analyzedPages, onUpdate) {
-      const content = [
-        {
-          type: 'text',
-          text: `You are a senior research analyst extracting document insights for use as context in future AI conversations.
+    // PDF extraction prompts by mode
+    function getPDFExtractionPrompt(mode, fileName, totalPages, analyzedPages) {
+      if (mode === 'ultra') {
+        return `Ultra-minimal PDF extraction.
+Document: "${fileName}" (${analyzedPages} of ${totalPages} pages)
+
+JSON (no markdown):
+{
+  "title": "Document name (max 40 chars)",
+  "summary": "One sentence: document type + main point",
+  "keyPoints": [],
+  "entities": ["Top 3 entities"],
+  "tags": ["doc-type", "domain"]
+}`;
+      }
+
+      if (mode === 'detailed') {
+        return `Comprehensive PDF analysis with complete detail extraction.
+Document: "${fileName}" (showing ${analyzedPages} of ${totalPages} pages)
+
+Extract ALL visible information across all pages:
+- Document metadata: title, authors, affiliations, date, version
+- Complete table of contents or section structure
+- All headings and subheadings
+- All key findings with supporting evidence and page numbers
+- All data tables, figures, and charts with values
+- Complete methodology section
+- All conclusions and recommendations
+- References and citations
+- Appendices and supplementary material
+
+JSON (no markdown):
+{
+  "title": "Complete document title (max 80 chars)",
+  "summary": "4-6 sentences: document type, authors, publication context, main thesis, methodology, key findings, significance",
+  "keyPoints": [
+    "Complete thesis statement or main argument",
+    "Finding 1 with specific evidence, data, and page reference",
+    "Finding 2 with quantitative support",
+    "Finding 3 with statistical significance",
+    "Complete methodology description",
+    "All data points and measurements mentioned",
+    "Detailed conclusions and implications",
+    "Limitations and future work mentioned",
+    "Key references or citations",
+    "Any novel contributions or innovations"
+  ],
+  "entities": ["All author names", "All organizations", "All cited works", "All technical terms", "All metrics", "All locations", "All dates"],
+  "tags": ["document-type", "domain", "methodology", "publication-year", "institution", "field"]
+}
+
+Guidelines:
+- Extract information from ALL pages shown, not just first page
+- Include specific page numbers for major findings
+- Capture all numerical data with units
+- Note all author names and affiliations
+- Preserve technical terminology exactly
+- Include all section headings
+- Note publication date, journal, DOI if visible
+- Capture all figure captions and table headers`;
+      }
+
+      if (mode === 'executable') {
+        return `Extract actionable procedures and instructions from PDF.
+Document: "${fileName}" (${analyzedPages} of ${totalPages} pages)
+
+Focus on executable content:
+- Step-by-step procedures
+- Installation or setup instructions
+- Configuration parameters
+- Command sequences
+- API usage examples
+- Troubleshooting steps
+- Code snippets or scripts
+
+JSON (no markdown):
+{
+  "title": "Procedure or instruction set name",
+  "summary": "What this document enables you to do and prerequisites",
+  "keyPoints": [
+    "Step 1: [exact instruction with commands]",
+    "Step 2: [configuration with specific values]",
+    "Step 3: [execution command or action]",
+    "Prerequisites: [required software, permissions, dependencies]",
+    "Configuration: [all parameter values and settings]",
+    "Expected output: [what success looks like]",
+    "Troubleshooting: [common errors and solutions]",
+    "Advanced options: [optional parameters and flags]"
+  ],
+  "entities": ["Commands", "File paths", "Package names", "Configuration keys", "Error codes"],
+  "tags": ["document-type", "technology", "complexity-level"]
+}
+
+Guidelines:
+- Preserve EXACT commands, syntax, and code
+- Include all parameters and their values
+- Maintain step order and dependencies
+- Capture configuration file examples verbatim
+- Note version requirements and compatibility
+- Include error messages and their solutions`;
+      }
+
+      // STANDARD mode
+      return `You are a senior research analyst extracting document insights for use as context in future AI conversations.
 
 Document: "${fileName}" (showing ${analyzedPages} of ${totalPages} pages)
 
@@ -1785,7 +2283,18 @@ Guidelines:
 - Note any data, statistics, or metrics mentioned
 - Capture author names, affiliations, dates if visible
 - For multi-page: synthesize across pages, don't just describe page 1
-- keyPoints: Include only genuinely important points (3-5), ordered by significance`
+- keyPoints: Include only genuinely important points (3-5), ordered by significance`;
+    }
+
+    // Claude Vision API for PDFs
+    async function streamClaudeVisionPDF(pages, fileName, totalPages, analyzedPages, onUpdate) {
+      const extractionMode = state.extractionMode || 'standard';
+      const promptText = getPDFExtractionPrompt(extractionMode, fileName, totalPages, analyzedPages);
+
+      const content = [
+        {
+          type: 'text',
+          text: promptText
         }
       ];
 
@@ -1795,6 +2304,15 @@ Guidelines:
           source: { type: 'base64', media_type: 'image/jpeg', data: pageBase64 }
         });
       });
+
+      // Adjust max_tokens based on extraction mode
+      const maxTokensMap = {
+        ultra: 256,
+        standard: 1024,
+        detailed: 2048,
+        executable: 1536
+      };
+      const maxTokens = maxTokensMap[extractionMode] || 1024;
 
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
@@ -1806,7 +2324,7 @@ Guidelines:
         },
         body: JSON.stringify({
           model: 'claude-sonnet-4-20250514',
-          max_tokens: 1024,
+          max_tokens: maxTokens,
           stream: true,
           messages: [{ role: 'user', content }]
         })
@@ -2000,7 +2518,16 @@ Guidelines:
       processingText.textContent = 'Analyzing content...';
 
       // Create placeholder card for streaming
-      const newCard = { type, title: '', summary: '', keyPoints: [], tags: [], entities: [], timestamp: Date.now() };
+      const newCard = {
+        type,
+        title: '',
+        summary: '',
+        keyPoints: [],
+        tags: [],
+        entities: [],
+        timestamp: Date.now(),
+        extractionMode: state.extractionMode
+      };
       state.cards.unshift(newCard);
       state.streamingCardIndex = 0;
       saveCards();
@@ -2046,13 +2573,206 @@ Guidelines:
       }
     }
 
-    async function streamClaudeResponse(content, type, onUpdate) {
-      // Content-type-specific extraction prompts optimized for LLM context preparation
-      const typePrompts = {
+    // Extraction mode-specific prompts
+    function getExtractionPrompts(mode, content, contentType) {
+      const truncatedContent = truncateContent(content, 8000);
+
+      // ULTRA MODE - Minimal extraction (~50 tokens)
+      if (mode === 'ultra') {
+        return {
+          text: `Extract the absolute essence in minimal tokens.
+Content: ${truncatedContent}
+
+JSON response (no markdown):
+{
+  "title": "Concise title (max 40 chars)",
+  "summary": "One sentence capturing core purpose/content",
+  "keyPoints": [],
+  "entities": ["Top 3 entities only"],
+  "tags": ["type", "domain"],
+  "tableData": null
+}`,
+          data: `Ultra-minimal data extraction.
+Data: ${truncatedContent}
+
+JSON (no markdown):
+{
+  "title": "Dataset name (max 40 chars)",
+  "summary": "One sentence: what data + key finding",
+  "keyPoints": [],
+  "entities": ["Top 3 columns"],
+  "tags": ["data-type", "domain"],
+  "tableData": null
+}`,
+          file: `Ultra-minimal file extraction.
+File: ${truncatedContent}
+
+JSON (no markdown):
+{
+  "title": "File purpose (max 40 chars)",
+  "summary": "One sentence: file type + main content",
+  "keyPoints": [],
+  "entities": ["Top 3 identifiers"],
+  "tags": ["file-type", "tech"],
+  "tableData": null
+}`
+        };
+      }
+
+      // DETAILED MODE - Comprehensive extraction (~400 tokens)
+      if (mode === 'detailed') {
+        return {
+          text: `Provide comprehensive extraction with full context preservation.
+Content: ${truncatedContent}
+
+JSON response (no markdown):
+{
+  "title": "Descriptive title (max 80 chars)",
+  "summary": "4-6 sentences covering what, why, how, and implications",
+  "keyPoints": [
+    "Up to 8 key points with specific details",
+    "Include numbers, names, dates where relevant",
+    "Capture nuance and edge cases",
+    "Cover main arguments and counter-arguments",
+    "Note assumptions and limitations",
+    "Include methodology or approach",
+    "Highlight implications or applications",
+    "Preserve important context"
+  ],
+  "entities": ["All significant entities mentioned"],
+  "tags": ["type", "domain", "topic", "subtopic", "context"],
+  "tableData": null
+}
+
+Guidelines:
+- Extract COMPREHENSIVE information, not just highlights
+- Include specific details: exact numbers, full names, precise dates
+- Capture relationships and connections between concepts
+- Note any caveats, limitations, or assumptions
+- Preserve technical terminology and jargon
+- Include context that aids understanding`,
+          data: `Comprehensive data extraction with full analysis.
+Data: ${truncatedContent}
+
+JSON (no markdown):
+{
+  "title": "Complete dataset description (max 80 chars)",
+  "summary": "4-6 sentences: data structure, source, time period, volume, purpose, key characteristics",
+  "keyPoints": [
+    "Detailed statistical summary (mean, median, std dev, min, max)",
+    "Distribution characteristics and patterns",
+    "Correlations between variables (with coefficients)",
+    "Outliers and anomalies (with specific values)",
+    "Missing data patterns and quality issues",
+    "Temporal trends or seasonality",
+    "Segmentation or clustering insights",
+    "Data collection methodology if visible"
+  ],
+  "entities": ["All column names", "All categories", "Key values", "Units of measurement"],
+  "tags": ["data-type", "domain", "metrics", "time-period", "source"],
+  "tableData": null
+}`,
+          file: `Comprehensive file extraction.
+File: ${truncatedContent}
+
+JSON (no markdown):
+{
+  "title": "Complete file description (max 80 chars)",
+  "summary": "4-6 sentences: file type, purpose, structure, key sections, dependencies, context",
+  "keyPoints": [
+    "All major sections or components",
+    "Detailed configurations and settings",
+    "All dependencies and requirements",
+    "API endpoints or interfaces defined",
+    "Error handling and edge cases",
+    "Performance considerations",
+    "Security or permission settings",
+    "Version or compatibility info"
+  ],
+  "entities": ["All file names", "All package names", "All identifiers", "All URLs"],
+  "tags": ["file-type", "technology", "purpose", "complexity", "version"],
+  "tableData": null
+}`
+        };
+      }
+
+      // EXECUTABLE MODE - Preserve steps and instructions
+      if (mode === 'executable') {
+        return {
+          text: `Preserve actionable instructions and step-by-step procedures.
+Content: ${truncatedContent}
+
+JSON response (no markdown):
+{
+  "title": "Action-oriented title",
+  "summary": "What this enables you to do and when to use it",
+  "keyPoints": [
+    "Step 1: [exact instruction with commands/syntax]",
+    "Step 2: [exact instruction with parameters]",
+    "Step 3: [exact instruction]",
+    "Prerequisites: [what you need before starting]",
+    "Expected outcome: [what success looks like]",
+    "Troubleshooting: [common issues and fixes]"
+  ],
+  "entities": ["Tools", "Commands", "Dependencies", "File paths"],
+  "tags": ["type", "domain", "complexity-level"],
+  "tableData": null
+}
+
+Guidelines:
+- Preserve EXACT commands, syntax, and code snippets
+- Maintain step order and dependencies
+- Include specific parameters and flags
+- Note prerequisites and setup requirements
+- Capture expected outputs or results
+- Include error messages or troubleshooting steps`,
+          data: `Preserve data manipulation steps and queries.
+Data: ${truncatedContent}
+
+JSON (no markdown):
+{
+  "title": "Data operation procedure",
+  "summary": "What analysis/transformation this performs and the expected result",
+  "keyPoints": [
+    "Step 1: [exact query or operation]",
+    "Step 2: [transformation with parameters]",
+    "Step 3: [aggregation or filtering]",
+    "Prerequisites: [required columns/fields]",
+    "Expected output: [schema and sample]",
+    "Validation: [how to verify results]"
+  ],
+  "entities": ["Column names", "Functions used", "Tools required"],
+  "tags": ["data-type", "operation", "complexity"],
+  "tableData": null
+}`,
+          file: `Preserve executable instructions from file.
+File: ${truncatedContent}
+
+JSON (no markdown):
+{
+  "title": "Executable procedure",
+  "summary": "What this code/config does and how to execute it",
+  "keyPoints": [
+    "Step 1: [exact command or setup]",
+    "Step 2: [configuration with values]",
+    "Step 3: [execution command]",
+    "Prerequisites: [dependencies, permissions]",
+    "Environment: [required variables/settings]",
+    "Verification: [how to confirm it worked]"
+  ],
+  "entities": ["Commands", "File paths", "Packages", "Environment variables"],
+  "tags": ["file-type", "technology", "complexity"],
+  "tableData": null
+}`
+        };
+      }
+
+      // STANDARD MODE - Current default behavior (~200 tokens)
+      return {
         text: `You are a senior analyst extracting information for use as context in future AI conversations. Your extraction must be dense with information yet concise.
 
 Content to analyze:
-${truncateContent(content, 8000)}
+${truncatedContent}
 
 Extract and respond with JSON (no markdown):
 {
@@ -2078,7 +2798,7 @@ Guidelines:
         data: `You are a data analyst extracting insights for use as context in future AI conversations.
 
 Data to analyze:
-${truncateContent(content, 8000)}
+${truncatedContent}
 
 Extract and respond with JSON (no markdown):
 {
@@ -2104,7 +2824,7 @@ Guidelines:
         file: `You are a technical analyst extracting information for use as context in future AI conversations.
 
 File content to analyze:
-${truncateContent(content, 8000)}
+${truncatedContent}
 
 Extract and respond with JSON (no markdown):
 {
@@ -2120,8 +2840,22 @@ Extract and respond with JSON (no markdown):
   "tableData": null
 }`
       };
+    }
 
-      const prompt = typePrompts[type] || typePrompts.text;
+    async function streamClaudeResponse(content, type, onUpdate) {
+      // Get mode-specific prompts based on extraction mode
+      const extractionMode = state.extractionMode || 'standard';
+      const modePrompts = getExtractionPrompts(extractionMode, content, type);
+      const prompt = modePrompts[type] || modePrompts.text;
+
+      // Adjust max_tokens based on extraction mode
+      const maxTokensMap = {
+        ultra: 256,
+        standard: 1024,
+        detailed: 2048,
+        executable: 1536
+      };
+      const maxTokens = maxTokensMap[extractionMode] || 1024;
 
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
@@ -2133,7 +2867,7 @@ Extract and respond with JSON (no markdown):
         },
         body: JSON.stringify({
           model: 'claude-sonnet-4-20250514',
-          max_tokens: 1024,
+          max_tokens: maxTokens,
           stream: true,
           messages: [{ role: 'user', content: prompt }]
         })
@@ -2266,7 +3000,16 @@ Extract and respond with JSON (no markdown):
       processingBar.style.width = '0%';
       processingText.textContent = `Analyzing ${file.name}...`;
 
-      const newCard = { type: 'image', title: '', summary: '', keyPoints: [], tags: [], entities: [], timestamp: Date.now() };
+      const newCard = {
+        type: 'image',
+        title: '',
+        summary: '',
+        keyPoints: [],
+        tags: [],
+        entities: [],
+        timestamp: Date.now(),
+        extractionMode: state.extractionMode
+      };
       state.cards.unshift(newCard);
       state.streamingCardIndex = 0;
       saveCards();
@@ -2302,12 +3045,97 @@ Extract and respond with JSON (no markdown):
       }
     }
 
-    // Claude Vision API for images
-    async function streamClaudeVisionImage(imageData, fileName, onUpdate) {
-      const content = [
-        {
-          type: 'text',
-          text: `You are a visual analyst extracting image information for use as context in future AI conversations.
+    // Image extraction prompts by mode
+    function getImageExtractionPrompt(mode, fileName) {
+      if (mode === 'ultra') {
+        return `Ultra-minimal image extraction.
+Image: "${fileName}"
+
+JSON (no markdown):
+{
+  "title": "What image shows (max 40 chars)",
+  "summary": "One sentence: image type + main content",
+  "keyPoints": [],
+  "entities": ["Top 3 visible items"],
+  "tags": ["image-type", "subject"]
+}`;
+      }
+
+      if (mode === 'detailed') {
+        return `Comprehensive image analysis with full detail extraction.
+Image: "${fileName}"
+
+Identify image type and extract ALL visible information:
+- **Screenshot**: Every UI element, all text, app name, version, state, tabs, menu items
+- **Diagram/Chart**: All data points, axis labels, legend items, annotations, trends
+- **Photo**: All subjects, background details, clothing, objects, setting, lighting, time indicators
+- **Document scan**: Complete OCR of all text, preserve formatting and structure
+- **Code/Terminal**: All code lines, commands, output, syntax highlighting
+
+JSON (no markdown):
+{
+  "title": "Complete image description (max 80 chars)",
+  "summary": "4-6 sentences: image type, primary content, context, purpose, notable details, significance",
+  "keyPoints": [
+    "Primary content with specific details",
+    "All visible text (exact quotes)",
+    "Secondary elements and background details",
+    "Technical details (resolution, quality, artifacts)",
+    "Context clues (timestamps, locations, sources)",
+    "Relationships between elements",
+    "State or status indicators",
+    "Any anomalies or notable features"
+  ],
+  "entities": ["All names", "All labels", "All values", "All identifiers", "All URLs", "All text"],
+  "tags": ["image-type", "subject", "source", "quality", "context"]
+}
+
+Guidelines:
+- Extract EVERY piece of visible text verbatim
+- For charts: capture every data point and label
+- For screenshots: document every UI element and its state
+- For code: preserve exact syntax and formatting
+- Include measurements, timestamps, version numbers
+- Note image quality, resolution, compression artifacts`;
+      }
+
+      if (mode === 'executable') {
+        return `Extract actionable instructions and procedures from image.
+Image: "${fileName}"
+
+Focus on executable content:
+- **Code screenshots**: Exact code with syntax, imports, functions
+- **Terminal commands**: Complete command sequences with flags
+- **Diagrams**: Step-by-step processes with dependencies
+- **UI flows**: Click sequences and navigation paths
+- **Configurations**: Exact settings and values
+
+JSON (no markdown):
+{
+  "title": "Action-oriented description",
+  "summary": "What this enables you to do and how to execute it",
+  "keyPoints": [
+    "Step 1: [exact instruction from image]",
+    "Step 2: [exact command/code/action]",
+    "Step 3: [next step in sequence]",
+    "Prerequisites: [what's needed first]",
+    "Expected result: [what success looks like]",
+    "Troubleshooting: [error states visible]"
+  ],
+  "entities": ["Commands", "Functions", "Tools", "File paths", "Variables"],
+  "tags": ["image-type", "technology", "complexity"]
+}
+
+Guidelines:
+- Preserve EXACT code, commands, and syntax
+- Maintain execution order and dependencies
+- Include all parameters and flags
+- Note any error messages or warnings shown
+- Capture configuration values precisely`;
+      }
+
+      // STANDARD mode
+      return `You are a visual analyst extracting image information for use as context in future AI conversations.
 
 Image: "${fileName}"
 
@@ -2337,13 +3165,33 @@ Guidelines:
 - For charts: include actual data values and axis labels
 - For screenshots: identify the application and what action/state is shown
 - For diagrams: describe the relationships and flow
-- Be SPECIFIC: "Login button is disabled" not "A button is shown"`
+- Be SPECIFIC: "Login button is disabled" not "A button is shown"`;
+    }
+
+    // Claude Vision API for images
+    async function streamClaudeVisionImage(imageData, fileName, onUpdate) {
+      const extractionMode = state.extractionMode || 'standard';
+      const promptText = getImageExtractionPrompt(extractionMode, fileName);
+
+      const content = [
+        {
+          type: 'text',
+          text: promptText
         },
         {
           type: 'image',
           source: { type: 'base64', media_type: imageData.mediaType, data: imageData.data }
         }
       ];
+
+      // Adjust max_tokens based on extraction mode
+      const maxTokensMap = {
+        ultra: 256,
+        standard: 1024,
+        detailed: 2048,
+        executable: 1536
+      };
+      const maxTokens = maxTokensMap[extractionMode] || 1024;
 
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
@@ -2355,7 +3203,7 @@ Guidelines:
         },
         body: JSON.stringify({
           model: 'claude-sonnet-4-20250514',
-          max_tokens: 1024,
+          max_tokens: maxTokens,
           stream: true,
           messages: [{ role: 'user', content }]
         })
@@ -2475,6 +3323,31 @@ Guidelines:
 
       // Clear all
       clearAllBtn.addEventListener('click', clearAllCards);
+
+      // Extraction mode selector
+      const extractionModeSelect = document.getElementById('extractionMode');
+      if (extractionModeSelect) {
+        // Set initial value from state
+        extractionModeSelect.value = state.extractionMode;
+
+        extractionModeSelect.addEventListener('change', (e) => {
+          state.extractionMode = e.target.value;
+          localStorage.setItem('makesense_extraction_mode', state.extractionMode);
+          showToast(`Extraction mode: ${state.extractionMode}`);
+        });
+      }
+
+      // Selection bar buttons
+      const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+      const buildBundleBtn = document.getElementById('buildBundleBtn');
+
+      if (clearSelectionBtn) {
+        clearSelectionBtn.addEventListener('click', clearSelection);
+      }
+
+      if (buildBundleBtn) {
+        buildBundleBtn.addEventListener('click', buildContextBundle);
+      }
 
       // Settings
       settingsBtn.addEventListener('click', () => openModal(settingsModal));
